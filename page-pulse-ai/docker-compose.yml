@@ -1,0 +1,52 @@
+version: "3.9"
+
+services:
+  api:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      - DATABASE_URL=postgresql+psycopg2://pagepulse:pagepulse@db:5432/pagepulse
+      - JOB_QUEUE_BACKEND=celery
+      - CELERY_BROKER_URL=redis://redis:6379/0
+      - CELERY_RESULT_BACKEND=redis://redis:6379/1
+      - JWT_SECRET_KEY=${JWT_SECRET_KEY:-dev-secret-change-me}
+    depends_on:
+      - db
+      - redis
+    volumes:
+      - .:/app
+
+  worker:
+    build: .
+    command: celery -A app.worker worker --loglevel=info --concurrency=4
+    environment:
+      - DATABASE_URL=postgresql+psycopg2://pagepulse:pagepulse@db:5432/pagepulse
+      - JOB_QUEUE_BACKEND=celery
+      - CELERY_BROKER_URL=redis://redis:6379/0
+      - CELERY_RESULT_BACKEND=redis://redis:6379/1
+    depends_on:
+      - db
+      - redis
+    volumes:
+      - .:/app
+    # Scale horizontally: `docker compose up --scale worker=4`
+
+  db:
+    image: postgres:16-alpine
+    environment:
+      - POSTGRES_USER=pagepulse
+      - POSTGRES_PASSWORD=pagepulse
+      - POSTGRES_DB=pagepulse
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+
+volumes:
+  pgdata:

@@ -1,0 +1,44 @@
+# Render Blueprint -- lets you deploy this entire project (API + database)
+# in one click instead of manually creating each resource in the dashboard.
+#
+# How to use:
+#   1. Push this repo to GitHub.
+#   2. Go to https://dashboard.render.com/blueprints
+#   3. Click "New Blueprint Instance", connect your repo.
+#   4. Render reads this file and creates the web service + database
+#      together, with DATABASE_URL wired up automatically.
+#
+# (Alternatively, add a "Deploy to Render" button to your GitHub README
+# pointing at: https://render.com/deploy?repo=<your-github-repo-url>
+# -- clicking it runs this same blueprint straight from your repo page.)
+
+services:
+  - type: web
+    name: page-pulse-ai
+    runtime: docker
+    plan: free
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: page-pulse-db
+          property: connectionString
+      - key: JWT_SECRET_KEY
+        generateValue: true          # Render generates a secure random secret for you
+      - key: JOB_QUEUE_BACKEND
+        value: inline
+      - key: DEBUG
+        value: "false"
+      - key: ENV
+        value: production
+      - key: RATE_LIMIT_REQUESTS
+        value: "30"
+      - key: RATE_LIMIT_WINDOW_SECONDS
+        value: "60"
+      - key: MAX_PAGES_PER_SCAN
+        value: "15"
+
+databases:
+  - name: page-pulse-db
+    plan: free
+    databaseName: pagepulse
+    user: pagepulse
